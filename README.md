@@ -1,5 +1,9 @@
 # 台中公車查詢（tbus）
 
+<img src="preview.jpg" alt="台中公車查詢畫面示意圖" width="360">
+
+（畫面示意圖）
+
 像 YouBike 站點查詢（fmap2）那樣的公車小工具：打開就看到目前位置附近的公車站牌、地圖標記、停靠路線與即時到站分鐘。台中版先行，網頁版優先，Flutter 版之後共用同一個代理。
 
 公開網址（預定）：https://mtctw2030.github.io/tbus/
