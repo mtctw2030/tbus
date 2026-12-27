@@ -24,7 +24,7 @@
   #floatCard .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   #floatCard .name { font-size: 20px; font-weight: 700; }
   #floatCard .meta { color: #52616e; font-size: 14px; margin: 2px 0 8px; }
-  #toggleCard { border: 1px solid #c3ced6; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 15px; }
+  #toggleCard, #closeCard { border: 1px solid #c3ced6; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 15px; }
   .routeRow { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #e6ecf0; font-size: 17px; }
   .routeRow .eta { font-weight: 700; color: #1463c3; white-space: nowrap; }
   .routeRow .eta.soon { color: #d93a2b; }
@@ -63,7 +63,7 @@
   <div id="floatCard" hidden>
     <div class="head">
       <div class="name" id="cardName"></div>
-      <button id="toggleCard">收合</button>
+      <span><button id="toggleCard">收合</button> <button id="closeCard">關閉</button></span>
     </div>
     <div id="cardBody">
       <div class="meta" id="cardMeta"></div>
@@ -127,7 +127,16 @@ function bearingText(a, b) {
 function etaText(eta) {
   if (!eta) return { text: "暫無資料", cls: "off" };
   switch (eta.StopStatus) {
-    case 1: return { text: "尚未發車", cls: "off" };
+    case 1: {
+      // 有下一班發車時間就一起顯示，比只寫尚未發車有用
+      if (eta.NextBusTime) {
+        const t = new Date(eta.NextBusTime);
+        const hh = String(t.getHours()).padStart(2, "0");
+        const mm = String(t.getMinutes()).padStart(2, "0");
+        return { text: `尚未發車・${hh}:${mm} 發車`, cls: "off" };
+      }
+      return { text: "尚未發車", cls: "off" };
+    }
     case 2: return { text: "交管不停靠", cls: "off" };
     case 3: return { text: "末班車已過", cls: "off" };
     case 4: return { text: "今日未營運", cls: "off" };
@@ -255,6 +264,11 @@ function selectStop(i, moveMap) {
 document.getElementById("toggleCard").addEventListener("click", () => {
   cardCollapsed = !cardCollapsed;
   renderCard();
+});
+// 關閉浮動視窗（取消選取站牌）
+document.getElementById("closeCard").addEventListener("click", () => {
+  selectedIdx = -1;
+  render();
 });
 document.getElementById("search").addEventListener("input", render);
 
