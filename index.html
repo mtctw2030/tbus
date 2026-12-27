@@ -110,6 +110,10 @@ function distanceM(a, b) {
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
+// 步行時間：以每分鐘 80 公尺估算，至少 1 分鐘
+function walkText(dist) {
+  return "步行約 " + Math.max(1, Math.ceil(dist / 80)) + " 分鐘";
+}
 // 方位文字（往北、往東北…）
 function bearingText(a, b) {
   const rad = Math.PI / 180;
@@ -218,7 +222,7 @@ function render() {
     .map(({ s, i }) => `
       <div class="stopCard${i === selectedIdx ? " selected" : ""}" data-idx="${i}">
         <div class="name">${i + 1}. ${s.name}</div>
-        <div class="meta">${bearingText(myPos, s)}約 ${Math.round(s.dist)} 公尺・${s.routes.length} 條路線</div>
+        <div class="meta">${bearingText(myPos, s)}約 ${Math.round(s.dist)} 公尺・${walkText(s.dist)}・${s.routes.length} 條路線</div>
         ${i === selectedIdx ? routeRowsHtml(s) : ""}
       </div>`)
     .join("");
@@ -236,7 +240,7 @@ function renderCard() {
   card.hidden = false;
   document.getElementById("cardName").textContent = s.name;
   document.getElementById("cardMeta").textContent =
-    `${bearingText(myPos, s)}約 ${Math.round(s.dist)} 公尺`;
+    `${bearingText(myPos, s)}約 ${Math.round(s.dist)} 公尺・${walkText(s.dist)}`;
   document.getElementById("cardRoutes").innerHTML = routeRowsHtml(s);
   document.getElementById("cardBody").style.display = cardCollapsed ? "none" : "";
   document.getElementById("toggleCard").textContent = cardCollapsed ? "展開" : "收合";
