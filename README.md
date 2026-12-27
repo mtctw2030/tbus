@@ -1,6 +1,6 @@
 # 台中公車查詢（tbus）
 
-<img src="preview.jpg" alt="台中公車查詢畫面示意圖" width="360">
+<img src="preview.svg" alt="台中公車查詢畫面示意圖" width="360">
 
 （畫面示意圖）
 

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640" font-family="PingFang TC, Microsoft JhengHei, sans-serif">
+  <!-- 台中公車查詢畫面示意圖 -->
+  <rect width="360" height="640" fill="#f4f6f8"/>
+  <rect width="360" height="86" fill="#1463c3"/>
+  <text x="20" y="42" font-size="26" font-weight="bold" fill="#ffffff">台中公車查詢</text>
+  <text x="20" y="68" font-size="14" fill="#d6e6f7">即時資料・交通部 TDX</text>
+  <!-- 地圖區 -->
+  <rect x="12" y="98" width="336" height="300" rx="14" fill="#e8f0e4"/>
+  <path d="M12 220 L348 160" stroke="#ffffff" stroke-width="16"/>
+  <path d="M90 98 L150 398" stroke="#ffffff" stroke-width="12"/>
+  <path d="M12 330 L348 290" stroke="#ffffff" stroke-width="12"/>
+  <path d="M240 98 L280 398" stroke="#ffffff" stroke-width="10"/>
+  <text x="30" y="205" font-size="13" fill="#7a8a94" transform="rotate(-10 30 205)">崇德路</text>
+  <text x="120" y="380" font-size="13" fill="#7a8a94">漢口路</text>
+  <!-- 站牌標記 -->
+  <circle cx="180" cy="205" r="16" fill="#1463c3" stroke="#ffffff" stroke-width="3"/>
+  <text x="180" y="211" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+  <circle cx="262" cy="150" r="16" fill="#1463c3" stroke="#ffffff" stroke-width="3"/>
+  <text x="262" y="156" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+  <circle cx="120" cy="300" r="16" fill="#1463c3" stroke="#ffffff" stroke-width="3"/>
+  <text x="120" y="306" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+  <!-- 你在這裡 -->
+  <circle cx="150" cy="240" r="10" fill="#1a9e54" stroke="#ffffff" stroke-width="3"/>
+  <rect x="118" y="252" width="72" height="24" rx="12" fill="#ffffff"/>
+  <text x="154" y="269" font-size="13" fill="#1a9e54" text-anchor="middle">你在這裡</text>
+  <!-- 浮動資訊卡 -->
+  <rect x="32" y="286" width="296" height="104" rx="14" fill="#ffffff" stroke="#d9e2ea"/>
+  <text x="48" y="316" font-size="19" font-weight="bold" fill="#16202a">新民高中（崇德路）</text>
+  <text x="48" y="348" font-size="16" fill="#16202a">700 路（去程）</text>
+  <text x="312" y="348" font-size="16" font-weight="bold" fill="#1463c3" text-anchor="end">約 5 分鐘</text>
+  <text x="48" y="376" font-size="16" fill="#16202a">12 路（返程）</text>
+  <text x="312" y="376" font-size="16" font-weight="bold" fill="#d93a2b" text-anchor="end">即將進站</text>
+  <!-- 附近站牌清單 -->
+  <text x="16" y="432" font-size="18" font-weight="bold" fill="#16202a">附近站牌</text>
+  <rect x="12" y="444" width="336" height="62" rx="12" fill="#ffffff"/>
+  <circle cx="40" cy="475" r="14" fill="#1463c3"/>
+  <text x="40" y="481" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+  <text x="66" y="470" font-size="17" font-weight="bold" fill="#16202a">新民高中（崇德路）</text>
+  <text x="66" y="492" font-size="13" fill="#52616e">往東北約 169 公尺・步行約 3 分鐘</text>
+  <rect x="12" y="516" width="336" height="62" rx="12" fill="#ffffff"/>
+  <circle cx="40" cy="547" r="14" fill="#1463c3"/>
+  <text x="40" y="553" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+  <text x="66" y="542" font-size="17" font-weight="bold" fill="#16202a">崇德青島路口</text>
+  <text x="66" y="564" font-size="13" fill="#52616e">往東約 210 公尺・步行約 3 分鐘</text>
+  <text x="180" y="616" font-size="13" fill="#8a97a3" text-anchor="middle">畫面示意圖</text>
+</svg>
