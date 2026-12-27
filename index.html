@@ -51,7 +51,7 @@
   <div class="sub">即時資料・交通部 TDX</div>
 </header>
 <div class="toolbar">
-  <input id="search" type="search" placeholder="搜尋站名或路線，例如 700">
+  <input id="search" type="search" placeholder="搜尋全市站名或附近路線，例如 市政府、700">
   <button id="refresh">重新整理</button>
 </div>
 <div id="status">定位中…</div>
@@ -308,7 +308,47 @@ document.getElementById("closeCard").addEventListener("click", () => {
   selectedIdx = -1;
   render();
 });
-document.getElementById("search").addEventListener("input", render);
+let searchTimer = null;
+document.getElementById("search").addEventListener("input", () => {
+  render();
+  clearTimeout(searchTimer);
+  const q = document.getElementById("search").value.trim();
+  if (q.length < 2) return;
+  searchTimer = setTimeout(() => searchCitywide(q), 600);
+});
+
+// 全市站名搜尋：例如打「市政府」找全台中的市政府相關站牌
+async function searchCitywide(q) {
+  try {
+    const res = await fetch(`${API_BASE}/api/search-station?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (data.error || !data.stations || !data.stations.length) return;
+    const seen = new Set();
+    const rows = data.stations.filter((st) => {
+      const name = st.StationName && st.StationName.Zh_tw;
+      if (!name || seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    }).slice(0, 10).map((st) => {
+      const p = st.StationPosition || {};
+      return `<div class="stopCard" data-lat="${p.PositionLat}" data-lon="${p.PositionLon}">
+        <div class="name">${st.StationName.Zh_tw}</div>
+        <div class="meta">全市搜尋結果・點我看這站附近公車</div></div>`;
+    }).join("");
+    if (!rows) return;
+    document.getElementById("list").innerHTML =
+      `<div class="meta" style="padding:0 4px">全市站名搜尋「${q}」：</div>` + rows;
+    document.querySelectorAll(".stopCard[data-lat]").forEach((el) => {
+      el.addEventListener("click", () => {
+        myPos = { lat: parseFloat(el.dataset.lat), lon: parseFloat(el.dataset.lon) };
+        selectedIdx = 0;
+        map.setView([myPos.lat, myPos.lon], 16);
+        document.getElementById("search").value = "";
+        load();
+      });
+    });
+  } catch (err) { /* 搜尋失敗就維持附近清單 */ }
+}
 
 // ===== 查詢流程 =====
 async function load(isRetry) {

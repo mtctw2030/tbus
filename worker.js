@@ -116,6 +116,17 @@ export default {
         );
         return jsonResponse({ stops, updatedAt: new Date().toISOString() });
       }
+      if (url.pathname === "/api/search-station") {
+        // 全市站名搜尋：關鍵字比對站位名稱，回傳站名與座標
+        const q = url.searchParams.get("q");
+        if (!q) return jsonResponse({ error: "需要 q 參數" }, 400);
+        const filter = `contains(StationName/Zh_tw,'${q.replace(/'/g, "")}')`;
+        const stations = await tdxGet(
+          env,
+          `/Bus/Station/City/${CITY}?$filter=${encodeURIComponent(filter)}&$top=30&$format=JSON`
+        );
+        return jsonResponse({ stations, updatedAt: new Date().toISOString() });
+      }
       return jsonResponse({ error: "找不到這個路徑" }, 404);
     } catch (err) {
       return jsonResponse({ error: String(err && err.message ? err.message : err) }, 502);
