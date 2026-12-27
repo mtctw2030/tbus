@@ -106,6 +106,16 @@ export default {
         );
         return jsonResponse({ etas, updatedAt: new Date().toISOString() });
       }
+      if (url.pathname === "/api/route-stops") {
+        // 路線站序：查一條路線去程/返程依序停靠哪些站
+        const route = url.searchParams.get("route");
+        if (!route) return jsonResponse({ error: "需要 route 參數" }, 400);
+        const stops = await tdxGet(
+          env,
+          `/Bus/StopOfRoute/City/${CITY}/${encodeURIComponent(route)}?$format=JSON`
+        );
+        return jsonResponse({ stops, updatedAt: new Date().toISOString() });
+      }
       return jsonResponse({ error: "找不到這個路徑" }, 404);
     } catch (err) {
       return jsonResponse({ error: String(err && err.message ? err.message : err) }, 502);

@@ -197,7 +197,7 @@ function routeRowsHtml(stop) {
     .map((r) => {
       const e = etaText(r.eta);
       const dirText = r.direction === 0 ? "（去程）" : r.direction === 1 ? "（返程）" : "";
-      return `<div class="routeRow"><span>${r.routeName} 路${dirText}</span><span class="eta ${e.cls}">${e.text}</span></div>`;
+      return `<div class="routeRow" data-route="${r.routeName}" data-dir="${r.direction ?? ""}" style="cursor:pointer"><span>${r.routeName} 路${dirText} ›</span><span class="eta ${e.cls}">${e.text}</span></div>`;
     })
     .join("");
   return rows || `<div class="routeRow"><span>暫無路線資料</span></div>`;
@@ -236,6 +236,12 @@ function render() {
         ${i === selectedIdx ? routeRowsHtml(s) : ""}
       </div>`)
     .join("");
+  document.querySelectorAll(".routeRow[data-route]").forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      showRouteStops(el.dataset.route, el.dataset.dir);
+    });
+  });
   document.querySelectorAll(".stopCard").forEach((el) => {
     el.addEventListener("click", () => selectStop(Number(el.dataset.idx), true));
   });
@@ -254,6 +260,31 @@ function renderCard() {
   document.getElementById("cardRoutes").innerHTML = routeRowsHtml(s);
   document.getElementById("cardBody").style.display = cardCollapsed ? "none" : "";
   document.getElementById("toggleCard").textContent = cardCollapsed ? "展開" : "收合";
+}
+
+// 點路線：查站序並顯示在浮動卡裡，標出目前站牌
+async function showRouteStops(route, dir) {
+  const box = document.getElementById("cardRoutes");
+  box.innerHTML = `<div class="routeRow"><span>${route} 路站序查詢中…</span></div>`;
+  try {
+    const res = await fetch(`${API_BASE}/api/route-stops?route=${encodeURIComponent(route)}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const groups = (data.stops || []).filter((g) => String(g.Direction) === String(dir));
+    const list = groups.length ? groups : data.stops || [];
+    const currentName = selectedIdx >= 0 && stops[selectedIdx] ? stops[selectedIdx].name : "";
+    box.innerHTML = list.map((g) => {
+      const dirText = g.Direction === 0 ? "去程" : g.Direction === 1 ? "返程" : "";
+      const rows = (g.Stops || []).map((st) => {
+        const name = st.StopName && st.StopName.Zh_tw;
+        const here = name === currentName;
+        return `<div class="routeRow" style="${here ? "font-weight:700;color:#d93a2b" : ""}"><span>${st.StopSequence}. ${name}${here ? "（你在這站）" : ""}</span></div>`;
+      }).join("");
+      return `<div class="meta" style="margin-top:8px">${route} 路 ${dirText}站序</div>${rows}`;
+    }).join("") || `<div class="routeRow"><span>查無站序資料</span></div>`;
+  } catch (err) {
+    box.innerHTML = `<div class="routeRow"><span>站序查詢失敗：${err.message}</span></div>`;
+  }
 }
 
 function selectStop(i, moveMap) {
