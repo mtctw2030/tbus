@@ -21,7 +21,7 @@
   #map { height: 52vh; min-height: 340px; }
   #floatCard { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; width: min(94%, 520px);
     background: rgba(255,255,255,.97); border-radius: 14px; max-height: 62%; overflow-y: auto; box-shadow: 0 4px 18px rgba(0,0,0,.25); padding: 12px 14px; z-index: 600; }
-  #floatCard .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #floatCard .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -12px; background: rgba(255,255,255,.97); padding: 12px 0 8px; margin-top: -12px; z-index: 1; }
   #floatCard .name { font-size: 20px; font-weight: 700; }
   #floatCard .meta { color: #52616e; font-size: 14px; margin: 2px 0 8px; }
   #toggleCard, #closeCard { border: 1px solid #c3ced6; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 15px; }
