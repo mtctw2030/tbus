@@ -236,12 +236,7 @@ function render() {
         ${i === selectedIdx ? routeRowsHtml(s) : ""}
       </div>`)
     .join("");
-  document.querySelectorAll(".routeRow[data-route]").forEach((el) => {
-    el.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      showRouteStops(el.dataset.route, el.dataset.dir);
-    });
-  });
+  bindRouteRows(document);
   document.querySelectorAll(".stopCard").forEach((el) => {
     el.addEventListener("click", () => selectStop(Number(el.dataset.idx), true));
   });
@@ -258,8 +253,19 @@ function renderCard() {
   document.getElementById("cardMeta").textContent =
     `${bearingText(myPos, s)}約 ${Math.round(s.dist)} 公尺・${walkText(s.dist)}`;
   document.getElementById("cardRoutes").innerHTML = routeRowsHtml(s);
+  bindRouteRows(document.getElementById("cardRoutes"));
   document.getElementById("cardBody").style.display = cardCollapsed ? "none" : "";
   document.getElementById("toggleCard").textContent = cardCollapsed ? "展開" : "收合";
+}
+
+// 路線列點擊綁定（清單與浮動卡都要綁）
+function bindRouteRows(root) {
+  root.querySelectorAll(".routeRow[data-route]").forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      showRouteStops(el.dataset.route, el.dataset.dir);
+    });
+  });
 }
 
 // 點路線：查站序並顯示在浮動卡裡，標出目前站牌
