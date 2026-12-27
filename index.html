@@ -311,7 +311,7 @@ document.getElementById("closeCard").addEventListener("click", () => {
 document.getElementById("search").addEventListener("input", render);
 
 // ===== 查詢流程 =====
-async function load() {
+async function load(isRetry) {
   const status = document.getElementById("status");
   const errBox = document.getElementById("error");
   errBox.style.display = "none";
@@ -329,6 +329,8 @@ async function load() {
     status.textContent = `最後更新 ${t.toLocaleTimeString("zh-TW", { hour12: false })}・附近 ${stops.length} 個站位`;
     render();
   } catch (err) {
+    // TDX 偶爾回 502，自動重試一次
+    if (!isRetry) { status.textContent = "查詢失敗，自動重試中…"; setTimeout(() => load(true), 1500); return; }
     status.textContent = "";
     errBox.style.display = "block";
     errBox.innerHTML = `查詢失敗：${err.message} <button onclick="load()">重試</button>`;
