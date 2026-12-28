@@ -3,71 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台中公車查詢</title>
+<title>Tbus 台中公車查詢</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <!-- 地圖使用 Google Maps：請在下方 GOOGLE_MAPS_API_KEY 貼上專用的 tbus-web 金鑰（網站限制 mtctw2030.github.io/tbus/*） -->
 <style>
   /* 基本排版：手機優先、字大、高對比 */
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background: #f4f6f8; color: #16202a; }
-  header { padding: 12px 16px 8px; }
-  h1 { font-size: 24px; margin: 0; }
-  .sub { color: #52616e; font-size: 14px; margin-top: 4px; }
-  .toolbar { display: flex; gap: 8px; padding: 8px 16px; }
-  .toolbar input { flex: 1; font-size: 17px; padding: 10px 12px; border: 1px solid #c3ced6; border-radius: 10px; }
-  .toolbar button { font-size: 17px; padding: 10px 16px; border: 0; border-radius: 10px; background: #1463c3; color: #fff; }
+  /* 開機品牌啟動畫面（3.5 秒，輕觸可提前略過） */
+  #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #eef6ff 0%, #ffffff 100%); transition: opacity .42s ease-out; cursor: pointer; }
+  #splash.fade { opacity: 0; pointer-events: none; }
+  #splash img { width: min(72vw, 300px); height: auto; }
+  #splash .hint { margin-top: 28px; font-size: 13px; color: #8a97a3; }
+  header { padding: 12px 16px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 22px; margin: 0; }
+  .sub { color: #52616e; font-size: 13px; margin-top: 2px; }
+  .headerActions { display: flex; gap: 6px; }
+  .iconBtn { border: 1px solid #c3ced6; background: #fff; color: #16202a; border-radius: 10px; padding: 6px 10px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .iconBtn.pinned { background: #1463c3; color: #fff; border-color: #1463c3; }
+  /* 上方控制區（支援點地圖自動收合） */
+  #topPanel { overflow: hidden; transition: max-height .24s ease, opacity .2s ease; max-height: 900px; opacity: 1; }
+  #topPanel.collapsed { max-height: 0; opacity: 0; }
+  .toolbar { display: flex; gap: 8px; padding: 6px 16px; }
+  .toolbar input { flex: 1; font-size: 16px; padding: 10px 12px; border: 1px solid #c3ced6; border-radius: 10px; }
+  .toolbar button { font-size: 16px; padding: 10px 14px; border: 0; border-radius: 10px; background: #1463c3; color: #fff; cursor: pointer; }
+  #originBar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 16px; font-size: 14px; color: #1a9e54; font-weight: 700; }
+  #originBar button { border: 1px solid #1a9e54; background: #fff; color: #1a9e54; border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
   /* 地圖區：浮動資訊卡疊在地圖下方中央，不離開地圖場景 */
   #mapWrap { position: relative; margin: 4px 12px; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
-  #map { height: 52vh; min-height: 340px; }
+  #map { height: 54vh; min-height: 340px; transition: height .24s ease; }
+  body.panels-collapsed #map { height: calc(100vh - 88px); }
+  /* 上下欄收合時的浮動展開膠囊 */
+  .mapPill { position: absolute; left: 50%; transform: translateX(-50%); z-index: 610; display: none;
+    background: rgba(255,255,255,.95); color: #16202a; border: 0; border-radius: 24px; padding: 8px 16px;
+    font-size: 14px; font-weight: 700; box-shadow: 0 3px 12px rgba(0,0,0,.2); cursor: pointer; white-space: nowrap; }
+  #expandTopPill { top: 10px; }
+  #expandListPill { bottom: 14px; }
+  body.panels-collapsed #expandTopPill { display: inline-flex; align-items: center; gap: 6px; }
+  body.panels-collapsed.card-closed #expandListPill { display: inline-flex; align-items: center; gap: 6px; }
   #floatCard { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; width: min(94%, 520px);
     background: rgba(255,255,255,.97); border-radius: 14px; max-height: 62%; overflow-y: auto; box-shadow: 0 4px 18px rgba(0,0,0,.25); padding: 12px 14px; z-index: 600; }
   #floatCard .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -12px; background: rgba(255,255,255,.97); padding: 12px 0 8px; margin-top: -12px; z-index: 1; }
   #floatCard .name { font-size: 20px; font-weight: 700; }
   #floatCard .meta { color: #52616e; font-size: 14px; margin: 2px 0 8px; }
-  #toggleCard, #closeCard { border: 1px solid #c3ced6; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 15px; }
+  #toggleCard, #closeCard { border: 1px solid #c3ced6; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 15px; cursor: pointer; }
   .routeRow { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #e6ecf0; font-size: 17px; }
   .routeRow .eta { font-weight: 700; color: #1463c3; white-space: nowrap; }
   .routeRow .eta.soon { color: #d93a2b; }
   .routeRow .eta.off { color: #8a97a3; font-weight: 400; }
   /* 站牌清單 */
   #list { padding: 12px; display: grid; gap: 10px; }
+  body.panels-collapsed #list { display: none; }
   .stopCard { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.08); cursor: pointer; }
   .stopCard.selected { outline: 3px solid #1463c3; }
   .stopCard .name { font-size: 19px; font-weight: 700; }
   .stopCard .meta { color: #52616e; font-size: 14px; margin-top: 2px; }
-  /* 地圖編號標記 */
-  .pin { background: #1463c3; color: #fff; border: 2px solid #fff; border-radius: 50%; width: 30px; height: 30px;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-  .pin.selected { background: #d93a2b; }
-  .meDot { background: #1a9e54; border: 3px solid #fff; border-radius: 50%; width: 18px; height: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
   #status { padding: 4px 16px; color: #52616e; font-size: 14px; }
   #error { margin: 12px; padding: 14px; background: #fdecea; border-radius: 12px; display: none; font-size: 16px; }
-  #planResult { padding: 0 12px; display: grid; gap: 10px; }
+  /* 起訖規劃方案 */
+  #planHeader { display: none; align-items: center; justify-content: space-between; padding: 6px 16px 2px; font-size: 14px; font-weight: 700; color: #16202a; }
+  #planHeader button { border: 1px solid #c3ced6; background: #fff; border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  #planResult { padding: 4px 12px 8px; display: grid; gap: 8px; max-height: 240px; overflow-y: auto; }
   #planResult:empty { padding: 0; }
-  .planCard { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.08); border-left: 6px solid #1463c3; }
-  .planCard .name { font-size: 19px; font-weight: 700; }
-  .planCard .meta { color: #52616e; font-size: 15px; margin-top: 2px; }
+  .planCard { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.08); border-left: 6px solid #1463c3; cursor: pointer; }
+  .planCard .name { font-size: 18px; font-weight: 700; }
+  .planCard .name.soon { color: #d93a2b; }
+  .planCard .meta { color: #52616e; font-size: 14px; margin-top: 2px; }
   footer { padding: 16px; color: #8a97a3; font-size: 13px; text-align: center; }
 </style>
 </head>
 <body>
+<!-- 開機品牌啟動畫面 -->
+<div id="splash" title="輕觸任意處略過">
+  <img src="tbus_brand.png" alt="Tbus 公車查詢 V 1.0.0 made by 梅問題">
+  <div class="hint">輕觸任意處略過</div>
+</div>
+
 <header>
-  <h1>台中公車查詢</h1>
-  <div class="sub">即時資料・交通部 TDX</div>
+  <div>
+    <h1>台中公車查詢</h1>
+    <div class="sub">即時資料・交通部 TDX</div>
+  </div>
+  <div class="headerActions">
+    <button id="pinBtn" class="iconBtn" title="點地圖自動收合上下欄（點選大頭針鎖定）">📌 未鎖定</button>
+    <button id="locBtn" class="iconBtn" title="回到我的位置">定位</button>
+  </div>
 </header>
-<div class="toolbar">
-  <input id="search" type="search" placeholder="搜尋全市站名或附近路線，例如 市政府、700">
-  <button id="refresh">重新整理</button>
+
+<div id="topPanel">
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="搜尋全市站名或附近路線，例如 市政府、700">
+    <button id="refresh">重新整理</button>
+  </div>
+  <div class="toolbar">
+    <input id="dest" type="search" placeholder="要去哪裡？例如 中友百貨">
+    <button id="planBtn">找公車</button>
+  </div>
+  <div id="planHeader">
+    <span id="planTitle">直達方案・點選看上車站</span>
+    <button id="closePlan">關閉</button>
+  </div>
+  <div id="planResult"></div>
+  <div id="originBar">
+    <span id="originText"></span>
+    <button id="resetOriginBtn">回到我的位置</button>
+  </div>
+  <div id="status">定位中…</div>
+  <div id="error"></div>
 </div>
-<div class="toolbar">
-  <input id="dest" type="search" placeholder="要去哪裡？例如 中友百貨">
-  <button id="planBtn">找公車</button>
-</div>
-<div id="status">定位中…</div>
-<div id="error"></div>
 
 <!-- 地圖與浮動資訊卡 -->
 <div id="mapWrap">
   <div id="map"></div>
+  <button id="expandTopPill" class="mapPill">🔍 展開搜尋・規劃 ⌄</button>
+  <button id="expandListPill" class="mapPill">🚌 附近站牌清單 ⌃</button>
   <div id="floatCard" hidden>
     <div class="head">
       <div class="name" id="cardName"></div>
@@ -80,28 +131,76 @@
   </div>
 </div>
 
-<!-- 起訖規劃方案 -->
-<div id="planResult"></div>
 <!-- 附近站牌清單 -->
 <div id="list"></div>
-<footer>資料來源：交通部 TDX 運輸資料流通服務平臺</footer>
+<footer>Tbus 公車查詢 V 1.0.0 ・ made by 梅問題 ・ 資料來源：交通部 TDX</footer>
 
 <script>
+// ===== 開機啟動畫面（停留 3.5 秒，點一下可提早略過）=====
+(function initSplash() {
+  const el = document.getElementById("splash");
+  if (!el) return;
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add("fade");
+    setTimeout(() => el.remove(), 450);
+  };
+  el.addEventListener("click", close);
+  setTimeout(close, 3500);
+})();
+
 // ===== 設定 =====
-// 代理網址：金鑰放在 Cloudflare Worker 安全設定，網頁不放金鑰
 const API_BASE = "https://bus.mtc98.dpdns.org";
-// Google Maps 專用金鑰：只貼 tbus-web 這把，不要共用 fmap2/fmap4 的金鑰
+// Google Maps 專用金鑰：只貼 tbus-web 這把（網站限制 mtctw2030.github.io/tbus/*）
 const GOOGLE_MAPS_API_KEY = "AIzaSyDK76g7-27mSJfX8u58SttMxFSu5dpYvDs";
-// 定位失敗時的預設位置：中國醫藥大學
 const DEFAULT_POS = { lat: 24.1595, lon: 120.6845 };
-const RADIUS = 500;      // 查詢半徑（公尺）
-const MAX_STOPS = 8;     // 顯示最近幾個站位
+const RADIUS = 500;
+const MAX_STOPS = 8;
 
 // ===== 狀態 =====
-let myPos = null;        // 我的位置
-let stops = [];          // 合併後的附近站位
-let selectedIdx = -1;    // 目前選取的站位
+let myPos = null;
+let customOriginName = null; // 透過全市站名搜尋切換的起點站名
+let stops = [];
+let selectedIdx = -1;
 let cardCollapsed = false;
+let panelsCollapsed = false;
+let panelsPinned = false;
+
+// ===== 上下欄自動收合與大頭針鎖定 =====
+function syncPanelsUI() {
+  document.getElementById("topPanel").classList.toggle("collapsed", panelsCollapsed);
+  document.body.classList.toggle("panels-collapsed", panelsCollapsed);
+  document.body.classList.toggle("card-closed", selectedIdx < 0);
+  const pinBtn = document.getElementById("pinBtn");
+  pinBtn.classList.toggle("pinned", panelsPinned);
+  pinBtn.textContent = panelsPinned ? "📌 已鎖定" : "📌 未鎖定";
+  document.getElementById("expandListPill").textContent = `🚌 附近 ${stops.length} 站清單 ⌃`;
+}
+document.getElementById("pinBtn").addEventListener("click", () => {
+  panelsPinned = !panelsPinned;
+  if (panelsPinned) panelsCollapsed = false;
+  syncPanelsUI();
+});
+document.getElementById("expandTopPill").addEventListener("click", () => {
+  panelsCollapsed = false;
+  syncPanelsUI();
+});
+document.getElementById("expandListPill").addEventListener("click", () => {
+  panelsCollapsed = false;
+  syncPanelsUI();
+});
+
+function syncOriginBar() {
+  const bar = document.getElementById("originBar");
+  if (customOriginName) {
+    bar.style.display = "flex";
+    document.getElementById("originText").textContent = `📍 目前起點：${customOriginName}`;
+  } else {
+    bar.style.display = "none";
+  }
+}
 
 // ===== 地圖初始化（Google Maps）=====
 let map = null;
@@ -114,6 +213,14 @@ function initMap() {
     mapTypeControl: false,
     streetViewControl: false,
     fullscreenControl: false,
+  });
+  // 點地圖空白處：收起輸入鍵盤，未鎖定時自動收合上下欄
+  map.addListener("click", () => {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (!panelsPinned && !panelsCollapsed) {
+      panelsCollapsed = true;
+      syncPanelsUI();
+    }
   });
   start(false);
 }
@@ -137,7 +244,6 @@ function setMapView(pos, zoom) {
 }
 
 // ===== 工具函式 =====
-// 兩點距離（公尺）
 function distanceM(a, b) {
   const R = 6371000, rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
@@ -145,11 +251,9 @@ function distanceM(a, b) {
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
-// 步行時間：以每分鐘 80 公尺估算，至少 1 分鐘
 function walkText(dist) {
   return "步行約 " + Math.max(1, Math.ceil(dist / 80)) + " 分鐘";
 }
-// 方位文字（往北、往東北…）
 function bearingText(a, b) {
   const rad = Math.PI / 180;
   const y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
@@ -158,12 +262,10 @@ function bearingText(a, b) {
   const deg = (Math.atan2(y, x) / rad + 360) % 360;
   return ["往北", "往東北", "往東", "往東南", "往南", "往西南", "往西", "往西北"][Math.round(deg / 45) % 8];
 }
-// 到站狀態文字
 function etaText(eta) {
   if (!eta) return { text: "暫無資料", cls: "off" };
   switch (eta.StopStatus) {
     case 1: {
-      // 有下一班發車時間就一起顯示，比只寫尚未發車有用
       if (eta.NextBusTime) {
         const t = new Date(eta.NextBusTime);
         const hh = String(t.getHours()).padStart(2, "0");
@@ -181,7 +283,7 @@ function etaText(eta) {
   return { text: "約 " + Math.floor(eta.EstimateTime / 60) + " 分鐘", cls: "" };
 }
 
-// ===== 資料整理：同名站位合併、依距離排序 =====
+// ===== 資料整理 =====
 function buildStops(data) {
   const etaByStop = new Map();
   for (const e of data.etas || []) {
@@ -193,7 +295,6 @@ function buildStops(data) {
     const name = st.StationName && st.StationName.Zh_tw;
     const pos = st.StationPosition || {};
     if (!name || pos.PositionLat == null) continue;
-    // 同名且座標接近視為同一站位
     const key = name + "@" + pos.PositionLat.toFixed(3) + "," + pos.PositionLon.toFixed(3);
     if (!merged.has(key)) {
       merged.set(key, { name, lat: pos.PositionLat, lon: pos.PositionLon, routes: new Map() });
@@ -206,7 +307,6 @@ function buildStops(data) {
       for (const eta of etas) {
         const dir = eta ? eta.Direction : "";
         const rKey = routeName + "|" + dir;
-        // 同路線同方向保留最快到站的一筆
         const prev = entry.routes.get(rKey);
         const t = eta && eta.EstimateTime != null ? eta.EstimateTime : Infinity;
         const pt = prev && prev.eta && prev.eta.EstimateTime != null ? prev.eta.EstimateTime : Infinity;
@@ -222,34 +322,33 @@ function buildStops(data) {
 
 // ===== 畫面繪製 =====
 function routeRowsHtml(stop) {
-  const rows = stop.routes
+  const q = document.getElementById("search").value.trim();
+  const list = stop.routes
+    .filter((r) => !q || !/^\d+$/.test(q) || r.routeName.includes(q))
     .slice()
     .sort((a, b) => {
       const ta = a.eta && a.eta.EstimateTime != null ? a.eta.EstimateTime : Infinity;
       const tb = b.eta && b.eta.EstimateTime != null ? b.eta.EstimateTime : Infinity;
       return ta - tb;
-    })
-    .map((r) => {
-      const e = etaText(r.eta);
-      const dirText = r.direction === 0 ? "（去程）" : r.direction === 1 ? "（返程）" : "";
-      return `<div class="routeRow" data-route="${r.routeName}" data-dir="${r.direction ?? ""}" style="cursor:pointer"><span>${r.routeName} 路${dirText} ›</span><span class="eta ${e.cls}">${e.text}</span></div>`;
-    })
-    .join("");
-  return rows || `<div class="routeRow"><span>暫無路線資料</span></div>`;
+    });
+  const rows = list.map((r) => {
+    const e = etaText(r.eta);
+    const dirText = r.direction === 0 ? "（去程）" : r.direction === 1 ? "（返程）" : "";
+    return `<div class="routeRow" data-route="${r.routeName}" data-dir="${r.direction ?? ""}" style="cursor:pointer"><span>${r.routeName} 路${dirText} ›</span><span class="eta ${e.cls}">${e.text}</span></div>`;
+  }).join("");
+  return rows || `<div class="routeRow"><span>${q ? `此站無符合「${q}」的路線` : "暫無路線資料"}</span></div>`;
 }
 
 function render() {
-  // 清除舊標記
   markers.forEach((m) => m.setMap(null));
   markers = [];
   if (meMarker) meMarker.setMap(null);
-  if (map) {
-    // 我的位置綠點
+  if (map && myPos) {
     meMarker = new google.maps.Marker({
-      position: { lat: myPos.lat, lng: myPos.lon }, map, title: "你在這裡",
+      position: { lat: myPos.lat, lng: myPos.lon }, map,
+      title: customOriginName || "你在這裡",
       icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#1a9e54", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 },
     });
-    // 站牌編號標記：選取的站牌紅色、其他藍色
     stops.forEach((s, i) => {
       const m = new google.maps.Marker({
         position: { lat: s.lat, lng: s.lon }, map, title: s.name,
@@ -262,7 +361,6 @@ function render() {
       markers.push(m);
     });
   }
-  // 清單
   const q = document.getElementById("search").value.trim();
   document.getElementById("list").innerHTML = stops
     .map((s, i) => ({ s, i }))
@@ -279,12 +377,13 @@ function render() {
     el.addEventListener("click", () => selectStop(Number(el.dataset.idx), true));
   });
   renderCard();
+  syncOriginBar();
+  syncPanelsUI();
 }
 
-// 浮動資訊卡（疊在地圖下方中央，可收合）
 function renderCard() {
   const card = document.getElementById("floatCard");
-  if (selectedIdx < 0 || !stops[selectedIdx]) { card.hidden = true; return; }
+  if (selectedIdx < 0 || !stops[selectedIdx]) { card.hidden = true; syncPanelsUI(); return; }
   const s = stops[selectedIdx];
   card.hidden = false;
   document.getElementById("cardName").textContent = s.name;
@@ -294,9 +393,9 @@ function renderCard() {
   bindRouteRows(document.getElementById("cardRoutes"));
   document.getElementById("cardBody").style.display = cardCollapsed ? "none" : "";
   document.getElementById("toggleCard").textContent = cardCollapsed ? "展開" : "收合";
+  syncPanelsUI();
 }
 
-// 路線列點擊綁定（清單與浮動卡都要綁）
 function bindRouteRows(root) {
   root.querySelectorAll(".routeRow[data-route]").forEach((el) => {
     el.addEventListener("click", (ev) => {
@@ -306,7 +405,6 @@ function bindRouteRows(root) {
   });
 }
 
-// 點路線：查站序並顯示在浮動卡裡，標出目前站牌
 async function showRouteStops(route, dir) {
   const box = document.getElementById("cardRoutes");
   box.innerHTML = `<div class="routeRow"><span>${route} 路站序查詢中…</span></div>`;
@@ -341,32 +439,60 @@ document.getElementById("toggleCard").addEventListener("click", () => {
   cardCollapsed = !cardCollapsed;
   renderCard();
 });
-// 關閉浮動視窗（取消選取站牌）
 document.getElementById("closeCard").addEventListener("click", () => {
   selectedIdx = -1;
   render();
 });
-// ===== 起訖規劃：輸入目的地，找直達公車方案 =====
+
+// ===== 起訖規劃：可關閉、點選方案連動地圖至上車站 =====
+function clearPlan() {
+  document.getElementById("planHeader").style.display = "none";
+  document.getElementById("planResult").innerHTML = "";
+}
+document.getElementById("closePlan").addEventListener("click", clearPlan);
+
 async function findPlan() {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const dest = document.getElementById("dest").value.trim();
   const box = document.getElementById("planResult");
-  if (!dest) { box.innerHTML = ""; return; }
-  const pos = myPos || DEFAULT_POS; // 定位失敗用既有備援位置
-  box.innerHTML = `<div class="planCard"><div class="meta">正在找去「${dest}」的公車…</div></div>`;
+  const header = document.getElementById("planHeader");
+  if (!dest) { clearPlan(); return; }
+  const pos = myPos || DEFAULT_POS;
+  header.style.display = "flex";
+  document.getElementById("planTitle").textContent = `尋找前往「${dest}」的直達公車…`;
+  box.innerHTML = `<div class="planCard"><div class="meta">查詢中…</div></div>`;
   try {
     const res = await fetch(`${API_BASE}/api/plan?lat=${pos.lat}&lon=${pos.lon}&dest=${encodeURIComponent(dest)}`);
-    const data = await res.json();
-    if (data.error || !data.plans || !data.plans.length) {
-      // 無直達或資料忙碌：顯示代理回傳的訊息
-      box.innerHTML = `<div class="planCard"><div class="meta">${data.message || data.error || "附近沒有直達車"}</div></div>`;
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (data && data.error) {
+      document.getElementById("planTitle").textContent = "規劃提示";
+      box.innerHTML = `<div class="planCard"><div class="meta">${data.error}</div></div>`;
       return;
     }
-    box.innerHTML = data.plans.map((p) => `
-      <div class="planCard">
-        <div class="name">${p.route} 路（${p.directionLabel}）・${p.etaLabel}</div>
+    if (!res.ok || !data || !data.plans || !data.plans.length) {
+      document.getElementById("planTitle").textContent = "規劃結果";
+      box.innerHTML = `<div class="planCard"><div class="meta">${(data && data.message) || "附近沒有直達車"}</div></div>`;
+      return;
+    }
+    document.getElementById("planTitle").textContent = `直達方案（共 ${data.plans.length} 筆）・點選看上車站`;
+    box.innerHTML = data.plans.map((p, idx) => `
+      <div class="planCard" data-pidx="${idx}">
+        <div class="name${p.etaLabel === "即將進站" ? " soon" : ""}">${p.route} 路（${p.directionLabel}）・${p.etaLabel}</div>
         <div class="meta">在「${p.boardName}」上車（步行約 ${p.walkMinutes} 分鐘）→「${p.alightName}」下車・共坐 ${p.rideStops} 站</div>
       </div>`).join("");
+    box.querySelectorAll(".planCard[data-pidx]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const p = data.plans[Number(el.dataset.pidx)];
+        if (p.boardLat != null && p.boardLon != null) {
+          setMapView({ lat: p.boardLat, lon: p.boardLon }, 17);
+        }
+        const sIdx = stops.findIndex((s) => s.name === p.boardName);
+        if (sIdx >= 0) selectStop(sIdx, false);
+      });
+    });
   } catch (err) {
+    document.getElementById("planTitle").textContent = "規劃失敗";
     box.innerHTML = `<div class="planCard"><div class="meta">查詢失敗，稍後再試</div></div>`;
   }
 }
@@ -375,16 +501,24 @@ document.getElementById("dest").addEventListener("keydown", (ev) => {
   if (ev.key === "Enter") findPlan();
 });
 
+// ===== 搜尋列：純數字僅篩附近路線，站名查全市 =====
 let searchTimer = null;
 document.getElementById("search").addEventListener("input", () => {
   render();
   clearTimeout(searchTimer);
   const q = document.getElementById("search").value.trim();
-  if (q.length < 2) return;
+  if (q.length < 2 || /^\d+$/.test(q)) return;
   searchTimer = setTimeout(() => searchCitywide(q), 600);
 });
+document.getElementById("search").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    ev.target.blur();
+    clearTimeout(searchTimer);
+    const q = ev.target.value.trim();
+    if (q.length >= 2 && !/^\d+$/.test(q)) searchCitywide(q);
+  }
+});
 
-// 全市站名搜尋：例如打「市政府」找全台中的市政府相關站牌
 async function searchCitywide(q) {
   try {
     const res = await fetch(`${API_BASE}/api/search-station?q=${encodeURIComponent(q)}`);
@@ -398,26 +532,35 @@ async function searchCitywide(q) {
       return true;
     }).slice(0, 10).map((st) => {
       const p = st.StationPosition || {};
-      return `<div class="stopCard" data-lat="${p.PositionLat}" data-lon="${p.PositionLon}">
+      return `<div class="stopCard" data-lat="${p.PositionLat}" data-lon="${p.PositionLon}" data-name="${st.StationName.Zh_tw}">
         <div class="name">${st.StationName.Zh_tw}</div>
-        <div class="meta">全市搜尋結果・點我看這站附近公車</div></div>`;
+        <div class="meta">全市搜尋結果・點我切換起點看附近公車</div></div>`;
     }).join("");
     if (!rows) return;
+    panelsCollapsed = false;
+    syncPanelsUI();
     document.getElementById("list").innerHTML =
       `<div class="meta" style="padding:0 4px">全市站名搜尋「${q}」：</div>` + rows;
     document.querySelectorAll(".stopCard[data-lat]").forEach((el) => {
-      el.addEventListener("click", () => {
+      el.addEventListener("click", async () => {
         myPos = { lat: parseFloat(el.dataset.lat), lon: parseFloat(el.dataset.lon) };
+        customOriginName = el.dataset.name;
         selectedIdx = 0;
         setMapView(myPos, 16);
         document.getElementById("search").value = "";
-        load();
+        syncOriginBar();
+        await load();
+        if (document.getElementById("dest").value.trim()) {
+          await findPlan();
+        } else {
+          clearPlan();
+        }
       });
     });
-  } catch (err) { /* 搜尋失敗就維持附近清單 */ }
+  } catch (err) {}
 }
 
-// ===== 查詢流程 =====
+// ===== 查詢與回到我的位置 =====
 async function load(isRetry) {
   const status = document.getElementById("status");
   const errBox = document.getElementById("error");
@@ -436,7 +579,6 @@ async function load(isRetry) {
     status.textContent = `最後更新 ${t.toLocaleTimeString("zh-TW", { hour12: false })}・附近 ${stops.length} 個站位`;
     render();
   } catch (err) {
-    // TDX 偶爾回 502，自動重試一次
     if (!isRetry) { status.textContent = "查詢失敗，自動重試中…"; setTimeout(() => load(true), 1500); return; }
     status.textContent = "";
     errBox.style.display = "block";
@@ -445,33 +587,44 @@ async function load(isRetry) {
 }
 document.getElementById("refresh").addEventListener("click", load);
 
-// 開頁先定位：先一般精度快速取得，失敗自動重試高精度；再失敗改用預設座標並顯示原因與重新定位按鈕
-function start(retryHighAccuracy) {
+function resetToMyLocation() {
+  customOriginName = null;
+  syncOriginBar();
+  start(false, true);
+}
+document.getElementById("locBtn").addEventListener("click", resetToMyLocation);
+document.getElementById("resetOriginBtn").addEventListener("click", resetToMyLocation);
+
+function start(retryHighAccuracy, replanAfter) {
   const status = document.getElementById("status");
+  const finish = async () => {
+    setMapView(myPos, 16);
+    await load();
+    if (replanAfter && document.getElementById("dest").value.trim()) {
+      await findPlan();
+    } else if (replanAfter) {
+      clearPlan();
+    }
+  };
   if (!navigator.geolocation) {
     myPos = DEFAULT_POS;
     status.innerHTML = '此裝置無法定位，改用中國醫藥大學位置 <button onclick="start(false)">重新定位</button>';
-    setMapView(myPos, 16);
-    load();
+    finish();
     return;
   }
   status.textContent = retryHighAccuracy ? "定位中（高精度重試）…" : "定位中…";
   navigator.geolocation.getCurrentPosition(
-    (p) => {
+    async (p) => {
       myPos = { lat: p.coords.latitude, lon: p.coords.longitude };
-      setMapView(myPos, 16);
-      load().then(() => {
-        status.textContent += `・定位精度約 ${Math.round(p.coords.accuracy)} 公尺`;
-      });
+      await finish();
+      status.textContent += `・定位精度約 ${Math.round(p.coords.accuracy)} 公尺`;
     },
     (err) => {
-      // 權限被拒不用重試；逾時或無法取得先高精度重試一次
-      if (err.code !== 1 && !retryHighAccuracy) { start(true); return; }
+      if (err.code !== 1 && !retryHighAccuracy) { start(true, replanAfter); return; }
       const reason = err.code === 1 ? "定位權限被拒絕" : err.code === 3 ? "定位逾時" : "無法取得位置";
       myPos = DEFAULT_POS;
       status.innerHTML = `${reason}，改用中國醫藥大學位置 <button onclick="start(false)">重新定位</button>`;
-      setMapView(myPos, 16);
-      load();
+      finish();
     },
     { timeout: 15000, maximumAge: 60000, enableHighAccuracy: !!retryHighAccuracy }
   );

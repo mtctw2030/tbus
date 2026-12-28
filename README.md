@@ -1,69 +1,53 @@
-# 台中公車查詢（tbus）
+# Tbus 台中公車查詢（網頁版）
 
-<img src="preview.svg" alt="台中公車查詢畫面示意圖" width="360">
+> `Tbus 公車查詢 V 1.0.0` ・ made by **梅問題**
 
-（畫面示意圖）
+<img src="tbus_brand.png" alt="Tbus 公車查詢品牌圖示" width="260">
 
-像 YouBike 站點查詢（fmap2）那樣的公車小工具：打開就看到目前位置附近的公車站牌、地圖標記、停靠路線與即時到站分鐘。台中版先行，網頁版優先，Flutter 版之後共用同一個代理。
-
-公開網址（預定）：https://mtctw2030.github.io/tbus/
+公開網址：https://mtctw2030.github.io/tbus/  
+Flutter 原生 App 版：https://github.com/mtctw2030/fbus
 
 ## 功能
 
-- 開頁自動定位，顯示半徑 500 公尺內最近 8 個站位，依距離排序
-- 地圖標記站牌位置與「你在這裡」，點標記或清單互相連動
-- 資訊視窗疊在地圖下方中央，可收合，不離開地圖場景
-- 每條路線顯示即時狀態：即將進站／約 N 分鐘／尚未發車／交管不停靠／末班車已過／今日未營運／暫無資料
-- 搜尋站名或路線、重新整理、最後更新時間
-- 定位失敗時改用中國醫藥大學座標並標示
+- **開機品牌啟動畫面（3.5 秒）**：開頁先呈現 3D 圓盤公車與品牌視覺（`tbus_brand.png`），背景同步定位與抓站牌，輕觸任意處可略過。
+- **Google Maps 地圖＋浮動資訊卡**：開頁自動定位顯示半徑 500 公尺內最近 8 個站位，藍／紅圓形編號標記與起點綠點，點路線看去程／返程站序並紅字標出「你在這站」。
+- **上下欄點地圖自動收合＋📌 大頭針鎖定**：未鎖定時點地圖空白處自動收合上方控制區與下方站牌清單，讓地圖展開至滿版，邊緣附浮動膠囊隨時展開；點右上角「📌 未鎖定 / 已鎖定」可自由固定。
+- **三種查詢情境（單欄／雙欄皆可用）**：
+  1. 直接查目前位置附近站牌與快進站公車（依到站時間排序，上欄輸入純數字如 `700` 只篩附近路線）。
+  2. 只填下欄「要去哪裡？」找直達公車，方案卡片附關閉按鈕，**點選卡片會將地圖移至該上車站**並高亮浮動資訊卡。
+  3. 先用上欄搜尋全市站名切換起點（顯示「目前起點：XXX」與一鍵「回到我的位置」），若下欄已有目的地會**自動以新起點重算方案**。
 
 ## 架構
 
-```
+```text
 手機網頁（index.html）
-    ↓ 只呼叫代理，不放金鑰
-Cloudflare Worker 代理（bus.mtc98.dpdns.org）
-    ↓ 金鑰放在 Worker 安全設定（Secrets）
+    ↓ 只呼叫代理，不放 TDX 金鑰
+Cloudflare Worker 代理（bus.mtc98.dpdns.org，程式在 worker.js）
+    ↓ TDX 金鑰放在 Worker Secrets
 交通部 TDX API（公共運輸-公車 v2）
 ```
 
-- 網頁：單一 `index.html`，地圖用 Leaflet + OpenStreetMap，不需要金鑰
-- 代理：Cloudflare Workers 免費方案，程式在 `worker.js`，負責換 TDX 通行證、查附近站牌與到站資料、快取 25 秒省額度
-- TDX 額度：每月 3 點，公車服務 1 點換 1,500 次呼叫，個人使用足夠，不需付費升級
+- **地圖**：Google Maps JS API（`tbus-web` 專用金鑰，網站限制 `mtctw2030.github.io/tbus/*`）。
+- **代理（`worker.js`）**：
+  - `/api/plan` 改用 TDX `$filter` 批次一次合併查詢多條路線站序，並加上 **L1 記憶體 + L2 Cloudflare Edge 24 小時雙層快取**，徹底解決 TDX 429 限流。
+  - 修正 Worker UTC 時區為台灣時間（UTC+8）、遇 401 自動換新 Token、非 200 錯誤回應設 `no-store` 不快取。
 
 ## 檔案
 
 | 檔案 | 說明 |
 |---|---|
-| `index.html` | 網頁版主程式（中文註解） |
-| `worker.js` | Cloudflare 代理程式（中文註解），部署在 Cloudflare，不放 GitHub 也可以 |
+| `index.html` | 網頁版主程式（繁體中文註解） |
+| `worker.js` | Cloudflare Worker 代理程式（最新版） |
+| `icon.png` | 3D 圓盤公車圖示（favicon / apple-touch-icon） |
+| `tbus_brand.png` | 開機品牌啟動圖（`Tbus 公車查詢 V 1.0.0` / `made by 梅問題`） |
 | `README.md` | 本說明 |
 
 ## 本機測試
 
-直接用瀏覽器開 `index.html` 即可（定位需要 https 或 localhost，檔案直接開可能無法定位，會改用預設位置）。或在資料夾執行：
-
-```
+```bash
 python3 -m http.server 8000
 ```
 
 再開 http://localhost:8000
-
-## 部署
-
-1. 網頁：推上 GitHub repo `tbus`，開啟 GitHub Pages（main 分支根目錄）
-2. 代理：Cloudflare Workers 建立 `tbus-proxy`，貼上 `worker.js`，在 Settings → Variables and Secrets 新增 `TDX_CLIENT_ID`、`TDX_CLIENT_SECRET`（值從 TDX 會員中心複製）
-3. 子網域：在 Worker 的 Domains 綁定 `bus.mtc98.dpdns.org`
-
-## 安全注意
-
-- TDX Client Secret 只放在 Cloudflare 安全設定，不進網頁、不進 GitHub、不貼聊天或截圖
-- 網域 `mtc98.dpdns.org` 是 DigitalPlat 免費子網域，到期日 2027-12-27，到期前 120 天內免費續期
-
-## 開發紀錄
-
-- 2026-12-26：等公車時提出想法（中國醫藥大學往崇德一路）
-- 2026-12-27：TDX 專用金鑰「台中公車查詢」建立；畫面原型完成（地圖＋浮動視窗）；網域重新註冊並接回 Cloudflare；代理部署完成並實測真資料；原型接上即時資料；站牌標記位置修正
-- 詳細過程見進度紀錄文件
 
 資料來源：交通部 TDX 運輸資料流通服務平臺
