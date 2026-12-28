@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>台中公車查詢</title>
-<!-- 地圖使用 Leaflet + OpenStreetMap，不需要金鑰 -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<!-- 地圖使用 Google Maps：請在下方 GOOGLE_MAPS_API_KEY 貼上專用的 tbus-web 金鑰（網站限制 mtctw2030.github.io/tbus/*） -->
 <style>
   /* 基本排版：手機優先、字大、高對比 */
   * { box-sizing: border-box; }
@@ -76,11 +75,12 @@
 <div id="list"></div>
 <footer>資料來源：交通部 TDX 運輸資料流通服務平臺</footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // ===== 設定 =====
 // 代理網址：金鑰放在 Cloudflare Worker 安全設定，網頁不放金鑰
 const API_BASE = "https://bus.mtc98.dpdns.org";
+// Google Maps 專用金鑰：只貼 tbus-web 這把，不要共用 fmap2/fmap4 的金鑰
+const GOOGLE_MAPS_API_KEY = "AIzaSyDK76g7-27mSJfX8u58SttMxFSu5dpYvDs";
 // 定位失敗時的預設位置：中國醫藥大學
 const DEFAULT_POS = { lat: 24.1595, lon: 120.6845 };
 const RADIUS = 500;      // 查詢半徑（公尺）
@@ -92,14 +92,38 @@ let stops = [];          // 合併後的附近站位
 let selectedIdx = -1;    // 目前選取的站位
 let cardCollapsed = false;
 
-// ===== 地圖初始化 =====
-const map = L.map("map").setView([DEFAULT_POS.lat, DEFAULT_POS.lon], 16);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "&copy; OpenStreetMap",
-  maxZoom: 19,
-}).addTo(map);
+// ===== 地圖初始化（Google Maps）=====
+let map = null;
 let markers = [];
 let meMarker = null;
+function initMap() {
+  map = new google.maps.Map(document.getElementById("map"), {
+    center: { lat: DEFAULT_POS.lat, lng: DEFAULT_POS.lon },
+    zoom: 16,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+  });
+  start(false);
+}
+function loadGoogleMaps() {
+  if (!GOOGLE_MAPS_API_KEY || GOOGLE_MAPS_API_KEY.includes("請貼上")) {
+    document.getElementById("status").textContent = "尚未貼上 tbus-web 金鑰，地圖暫時無法顯示";
+    myPos = DEFAULT_POS;
+    load();
+    return;
+  }
+  const script = document.createElement("script");
+  script.src = "https://maps.googleapis.com/maps/api/js?key=" +
+    encodeURIComponent(GOOGLE_MAPS_API_KEY) + "&callback=initMap&language=zh-TW&region=TW";
+  script.async = true;
+  document.head.appendChild(script);
+}
+function setMapView(pos, zoom) {
+  if (!map) return;
+  map.setCenter({ lat: pos.lat, lng: pos.lon });
+  if (zoom) map.setZoom(zoom);
+}
 
 // ===== 工具函式 =====
 // 兩點距離（公尺）
@@ -205,25 +229,28 @@ function routeRowsHtml(stop) {
 
 function render() {
   // 清除舊標記
-  markers.forEach((m) => m.remove());
+  markers.forEach((m) => m.setMap(null));
   markers = [];
-  if (meMarker) meMarker.remove();
-  // 我的位置藍點（綠點）
-  meMarker = L.marker([myPos.lat, myPos.lon], {
-    icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
-  }).addTo(map).bindTooltip("你在這裡");
-  // 站牌編號標記，中心對準站牌座標
-  stops.forEach((s, i) => {
-    const m = L.marker([s.lat, s.lon], {
-      icon: L.divIcon({
-        className: "",
-        html: `<div class="pin${i === selectedIdx ? " selected" : ""}">${i + 1}</div>`,
-        iconSize: [30, 30], iconAnchor: [15, 15],
-      }),
-    }).addTo(map);
-    m.on("click", () => selectStop(i, false));
-    markers.push(m);
-  });
+  if (meMarker) meMarker.setMap(null);
+  if (map) {
+    // 我的位置綠點
+    meMarker = new google.maps.Marker({
+      position: { lat: myPos.lat, lng: myPos.lon }, map, title: "你在這裡",
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#1a9e54", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 },
+    });
+    // 站牌編號標記：選取的站牌紅色、其他藍色
+    stops.forEach((s, i) => {
+      const m = new google.maps.Marker({
+        position: { lat: s.lat, lng: s.lon }, map, title: s.name,
+        label: { text: String(i + 1), color: "#fff", fontWeight: "700" },
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 15,
+          fillColor: i === selectedIdx ? "#d93a2b" : "#1463c3", fillOpacity: 1,
+          strokeColor: "#fff", strokeWeight: 2 },
+      });
+      m.addListener("click", () => selectStop(i, false));
+      markers.push(m);
+    });
+  }
   // 清單
   const q = document.getElementById("search").value.trim();
   document.getElementById("list").innerHTML = stops
@@ -296,7 +323,7 @@ async function showRouteStops(route, dir) {
 function selectStop(i, moveMap) {
   selectedIdx = i;
   cardCollapsed = false;
-  if (moveMap && stops[i]) map.panTo([stops[i].lat, stops[i].lon]);
+  if (moveMap && stops[i] && map) map.panTo({ lat: stops[i].lat, lng: stops[i].lon });
   render();
 }
 document.getElementById("toggleCard").addEventListener("click", () => {
@@ -342,7 +369,7 @@ async function searchCitywide(q) {
       el.addEventListener("click", () => {
         myPos = { lat: parseFloat(el.dataset.lat), lon: parseFloat(el.dataset.lon) };
         selectedIdx = 0;
-        map.setView([myPos.lat, myPos.lon], 16);
+        setMapView(myPos, 16);
         document.getElementById("search").value = "";
         load();
       });
@@ -384,7 +411,7 @@ function start(retryHighAccuracy) {
   if (!navigator.geolocation) {
     myPos = DEFAULT_POS;
     status.innerHTML = '此裝置無法定位，改用中國醫藥大學位置 <button onclick="start(false)">重新定位</button>';
-    map.setView([myPos.lat, myPos.lon], 16);
+    setMapView(myPos, 16);
     load();
     return;
   }
@@ -392,7 +419,7 @@ function start(retryHighAccuracy) {
   navigator.geolocation.getCurrentPosition(
     (p) => {
       myPos = { lat: p.coords.latitude, lon: p.coords.longitude };
-      map.setView([myPos.lat, myPos.lon], 16);
+      setMapView(myPos, 16);
       load().then(() => {
         status.textContent += `・定位精度約 ${Math.round(p.coords.accuracy)} 公尺`;
       });
@@ -403,13 +430,13 @@ function start(retryHighAccuracy) {
       const reason = err.code === 1 ? "定位權限被拒絕" : err.code === 3 ? "定位逾時" : "無法取得位置";
       myPos = DEFAULT_POS;
       status.innerHTML = `${reason}，改用中國醫藥大學位置 <button onclick="start(false)">重新定位</button>`;
-      map.setView([myPos.lat, myPos.lon], 16);
+      setMapView(myPos, 16);
       load();
     },
     { timeout: 15000, maximumAge: 60000, enableHighAccuracy: !!retryHighAccuracy }
   );
 }
-start(false);
+loadGoogleMaps();
 </script>
 </body>
 </html>
