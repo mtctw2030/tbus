@@ -41,6 +41,11 @@
   .meDot { background: #1a9e54; border: 3px solid #fff; border-radius: 50%; width: 18px; height: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
   #status { padding: 4px 16px; color: #52616e; font-size: 14px; }
   #error { margin: 12px; padding: 14px; background: #fdecea; border-radius: 12px; display: none; font-size: 16px; }
+  #planResult { padding: 0 12px; display: grid; gap: 10px; }
+  #planResult:empty { padding: 0; }
+  .planCard { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.08); border-left: 6px solid #1463c3; }
+  .planCard .name { font-size: 19px; font-weight: 700; }
+  .planCard .meta { color: #52616e; font-size: 15px; margin-top: 2px; }
   footer { padding: 16px; color: #8a97a3; font-size: 13px; text-align: center; }
 </style>
 </head>
@@ -52,6 +57,10 @@
 <div class="toolbar">
   <input id="search" type="search" placeholder="搜尋全市站名或附近路線，例如 市政府、700">
   <button id="refresh">重新整理</button>
+</div>
+<div class="toolbar">
+  <input id="dest" type="search" placeholder="要去哪裡？例如 中友百貨">
+  <button id="planBtn">找公車</button>
 </div>
 <div id="status">定位中…</div>
 <div id="error"></div>
@@ -71,6 +80,8 @@
   </div>
 </div>
 
+<!-- 起訖規劃方案 -->
+<div id="planResult"></div>
 <!-- 附近站牌清單 -->
 <div id="list"></div>
 <footer>資料來源：交通部 TDX 運輸資料流通服務平臺</footer>
@@ -335,6 +346,35 @@ document.getElementById("closeCard").addEventListener("click", () => {
   selectedIdx = -1;
   render();
 });
+// ===== 起訖規劃：輸入目的地，找直達公車方案 =====
+async function findPlan() {
+  const dest = document.getElementById("dest").value.trim();
+  const box = document.getElementById("planResult");
+  if (!dest) { box.innerHTML = ""; return; }
+  const pos = myPos || DEFAULT_POS; // 定位失敗用既有備援位置
+  box.innerHTML = `<div class="planCard"><div class="meta">正在找去「${dest}」的公車…</div></div>`;
+  try {
+    const res = await fetch(`${API_BASE}/api/plan?lat=${pos.lat}&lon=${pos.lon}&dest=${encodeURIComponent(dest)}`);
+    const data = await res.json();
+    if (data.error || !data.plans || !data.plans.length) {
+      // 無直達或資料忙碌：顯示代理回傳的訊息
+      box.innerHTML = `<div class="planCard"><div class="meta">${data.message || data.error || "附近沒有直達車"}</div></div>`;
+      return;
+    }
+    box.innerHTML = data.plans.map((p) => `
+      <div class="planCard">
+        <div class="name">${p.route} 路（${p.directionLabel}）・${p.etaLabel}</div>
+        <div class="meta">在「${p.boardName}」上車（步行約 ${p.walkMinutes} 分鐘）→「${p.alightName}」下車・共坐 ${p.rideStops} 站</div>
+      </div>`).join("");
+  } catch (err) {
+    box.innerHTML = `<div class="planCard"><div class="meta">查詢失敗，稍後再試</div></div>`;
+  }
+}
+document.getElementById("planBtn").addEventListener("click", findPlan);
+document.getElementById("dest").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") findPlan();
+});
+
 let searchTimer = null;
 document.getElementById("search").addEventListener("input", () => {
   render();

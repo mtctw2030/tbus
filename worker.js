@@ -83,13 +83,13 @@ async function nearby(env, lat, lon, radius) {
 const routeStopsCache = new Map(); // routeName -> { at: 毫秒時間, stops: StopOfRoute 回應 }
 const ROUTE_STOPS_TTL_MS = 24 * 60 * 60 * 1000;
 
-// TDX 限流（429）時等 1.5 秒自動重試一次；只給 /api/plan 用，不改現有端點行為
+// TDX 限流（429）時等 3 秒自動重試一次；只給 /api/plan 用，不改現有端點行為
 async function tdxGetRetry(env, path) {
   try {
     return await tdxGet(env, path);
   } catch (err) {
     if (!String(err && err.message).includes("429")) throw err;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 3000));
     return tdxGet(env, path);
   }
 }
@@ -249,11 +249,14 @@ async function planTrip(env, lat, lon, dest) {
   }
   expanded.sort((a, b) => a.totalMinutes - b.totalMinutes || a.boardDistanceM - b.boardDistanceM);
 
-  // 5) 只對前 8 條不同路線查站序，驗證方向：上車站序必須在下車站序之前
-  const routesToCheck = [...new Set(expanded.map((c) => c.route))].slice(0, 8);
+  // 5) 只對前 4 條不同路線查站序（減少 TDX 呼叫、避免 429 限流），驗證方向：上車站序必須在下車站序之前
+  const routesToCheck = [...new Set(expanded.map((c) => c.route))].slice(0, 4);
   const plans = [];
-  for (const routeName of routesToCheck) {
-    const groups = await routeStops(env, routeName); // 逐條查，避免一次打太多被限流
+  for (let i = 0; i < routesToCheck.length; i++) {
+    const routeName = routesToCheck[i];
+    // 逐條間隔 400ms 循序查站序，避免連續打 TDX 被限流（429）
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
+    const groups = await routeStops(env, routeName);
     const destStops = destByRoute.get(routeName) || [];
     for (const c of expanded.filter((x) => x.route === routeName)) {
       let best = null;
