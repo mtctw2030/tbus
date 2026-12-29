@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">
+<rect width="1280" height="720" fill="#eef6ff"/>
+<text x="640" y="52" font-size="34" font-weight="700" text-anchor="middle" fill="#123">Tbus 台中公車查詢 — 執行畫面示意</text>
+<text x="640" y="88" font-size="20" text-anchor="middle" fill="#456">情境：人在崇德漢口路口，要去中友百貨（畫面示意，分鐘數以即時資料為準）</text>
+<rect x="30" y="115" width="285" height="540" rx="28" fill="#fff" stroke="#9db8d6" stroke-width="3"/>
+<rect x="30" y="115" width="285" height="92" rx="28" fill="#1677d2"/>
+<text x="172" y="155" font-size="25" font-weight="700" text-anchor="middle" fill="#fff">1 開啟定位</text>
+<text x="172" y="188" font-size="19" text-anchor="middle" fill="#dff0ff">看附近站牌</text>
+<rect x="48" y="225" width="249" height="150" rx="14" fill="#e7f3e2"/>
+<path d="M48 300 H297 M120 225 V375 M220 225 V375" stroke="#fff" stroke-width="14"/>
+<circle cx="172" cy="300" r="13" fill="#e33" stroke="#fff" stroke-width="4"/>
+<circle cx="120" cy="262" r="11" fill="#1677d2"/><circle cx="230" cy="335" r="11" fill="#1677d2"/>
+<text x="172" y="415" font-size="19" text-anchor="middle" fill="#123">📍 你在這裡</text>
+<text x="172" y="446" font-size="19" text-anchor="middle" fill="#123">崇德漢口路口</text>
+<text x="172" y="508" font-size="19" text-anchor="middle" fill="#123">● 崇德青島路口 134m</text>
+<text x="172" y="539" font-size="19" text-anchor="middle" fill="#123">● 崇德漢口路口 180m</text>
+<text x="172" y="570" font-size="19" text-anchor="middle" fill="#123">● 漢口永興街口 260m</text>
+<rect x="48" y="600" width="249" height="38" rx="19" fill="#fff3cd"/>
+<text x="172" y="625" font-size="17" text-anchor="middle" fill="#664d03">附近站牌依距離排序</text>
+<text x="330" y="395" font-size="30" text-anchor="middle" fill="#1677d2">›</text>
+<rect x="345" y="115" width="285" height="540" rx="28" fill="#fff" stroke="#9db8d6" stroke-width="3"/>
+<rect x="345" y="115" width="285" height="92" rx="28" fill="#1677d2"/>
+<text x="487" y="155" font-size="25" font-weight="700" text-anchor="middle" fill="#fff">2 輸入目的地</text>
+<text x="487" y="188" font-size="19" text-anchor="middle" fill="#dff0ff">要去中友百貨</text>
+<rect x="363" y="225" width="249" height="150" rx="14" fill="#e7f3e2"/>
+<path d="M363 300 H612 M435 225 V375 M535 225 V375" stroke="#fff" stroke-width="14"/>
+<circle cx="487" cy="300" r="13" fill="#e33" stroke="#fff" stroke-width="4"/>
+<circle cx="435" cy="262" r="11" fill="#1677d2"/><circle cx="545" cy="335" r="11" fill="#1677d2"/>
+<text x="487" y="415" font-size="19" text-anchor="middle" fill="#123">要去哪裡？</text>
+<text x="487" y="446" font-size="19" text-anchor="middle" fill="#123">┌─────────────┐</text>
+<text x="487" y="477" font-size="19" text-anchor="middle" fill="#123">│ 中友百貨      │</text>
+<text x="487" y="508" font-size="19" text-anchor="middle" fill="#123">└─────────────┘</text>
+<text x="487" y="539" font-size="19" text-anchor="middle" fill="#123">      [ 找公車 ]</text>
+<text x="487" y="601" font-size="19" text-anchor="middle" fill="#123">直達方案查詢中…</text>
+<rect x="363" y="600" width="249" height="38" rx="19" fill="#fff3cd"/>
+<text x="487" y="625" font-size="17" text-anchor="middle" fill="#664d03">輸入站名或地點</text>
+<text x="645" y="395" font-size="30" text-anchor="middle" fill="#1677d2">›</text>
+<rect x="660" y="115" width="285" height="540" rx="28" fill="#fff" stroke="#9db8d6" stroke-width="3"/>
+<rect x="660" y="115" width="285" height="92" rx="28" fill="#1677d2"/>
+<text x="802" y="155" font-size="25" font-weight="700" text-anchor="middle" fill="#fff">3 看直達方案</text>
+<text x="802" y="188" font-size="19" text-anchor="middle" fill="#dff0ff">上車・到站・站數</text>
+<rect x="678" y="225" width="249" height="150" rx="14" fill="#e7f3e2"/>
+<path d="M678 300 H927 M750 225 V375 M850 225 V375" stroke="#fff" stroke-width="14"/>
+<circle cx="802" cy="300" r="13" fill="#e33" stroke="#fff" stroke-width="4"/>
+<circle cx="750" cy="262" r="11" fill="#1677d2"/><circle cx="860" cy="335" r="11" fill="#1677d2"/>
+<text x="802" y="415" font-size="19" text-anchor="middle" fill="#123" font-weight="700">🚌 700 路（去程）</text>
+<text x="802" y="446" font-size="19" text-anchor="middle" fill="#123">走到「崇德青島路口」</text>
+<text x="802" y="477" font-size="19" text-anchor="middle" fill="#123">約 2 分鐘</text>
+<text x="802" y="508" font-size="19" text-anchor="middle" fill="#123">車約 5 分鐘到</text>
+<text x="802" y="539" font-size="19" text-anchor="middle" fill="#123">坐 6 站</text>
+<text x="802" y="570" font-size="19" text-anchor="middle" fill="#123">在「中友百貨」下車</text>
+<rect x="678" y="600" width="249" height="38" rx="19" fill="#fff3cd"/>
+<text x="802" y="625" font-size="17" text-anchor="middle" fill="#664d03">點方案看上車站位置</text>
+<text x="960" y="395" font-size="30" text-anchor="middle" fill="#1677d2">›</text>
+<rect x="975" y="115" width="285" height="540" rx="28" fill="#fff" stroke="#9db8d6" stroke-width="3"/>
+<rect x="975" y="115" width="285" height="92" rx="28" fill="#1677d2"/>
+<text x="1117" y="155" font-size="25" font-weight="700" text-anchor="middle" fill="#fff">4 點路線看站序</text>
+<text x="1117" y="188" font-size="19" text-anchor="middle" fill="#dff0ff">確認方向不坐反</text>
+<rect x="993" y="225" width="249" height="150" rx="14" fill="#e7f3e2"/>
+<path d="M993 300 H1242 M1065 225 V375 M1165 225 V375" stroke="#fff" stroke-width="14"/>
+<circle cx="1117" cy="300" r="13" fill="#e33" stroke="#fff" stroke-width="4"/>
+<circle cx="1065" cy="262" r="11" fill="#1677d2"/><circle cx="1175" cy="335" r="11" fill="#1677d2"/>
+<text x="1117" y="415" font-size="19" text-anchor="middle" fill="#123">700 路 去程站序</text>
+<text x="1117" y="477" font-size="19" text-anchor="middle" fill="#123" font-weight="700">崇德青島路口 ← 你在這站</text>
+<text x="1117" y="508" font-size="19" text-anchor="middle" fill="#123">↓</text>
+<text x="1117" y="539" font-size="19" text-anchor="middle" fill="#123">崇德一路口</text>
+<text x="1117" y="570" font-size="19" text-anchor="middle" fill="#123">↓ …</text>
+<text x="1117" y="601" font-size="19" text-anchor="middle" fill="#123">中友百貨 ← 下車</text>
+<rect x="993" y="600" width="249" height="38" rx="19" fill="#fff3cd"/>
+<text x="1117" y="625" font-size="17" text-anchor="middle" fill="#664d03">紅字標出目前站</text>
+<text x="640" y="695" font-size="18" text-anchor="middle" fill="#567">資料來源：交通部 TDX 即時到站資料</text></svg>
