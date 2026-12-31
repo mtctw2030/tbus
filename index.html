@@ -53,6 +53,20 @@
   .routeRow .eta { font-weight: 700; color: #1463c3; white-space: nowrap; }
   .routeRow .eta.soon { color: #d93a2b; }
   .routeRow .eta.off { color: #8a97a3; font-weight: 400; }
+
+  /* 路線站序畫面（參考使用者截圖：方向分頁、分鐘徽章、進站中紅標、車牌標籤） */
+  .dirTabs { display: flex; background: #0b7a5c; border-radius: 10px 10px 0 0; overflow: hidden; margin-top: 6px; }
+  .dirTab { flex: 1; border: 0; background: transparent; color: rgba(255,255,255,.75); font-size: 16px; font-weight: 700; padding: 10px 4px; cursor: pointer; }
+  .dirTab.active { color: #fff; box-shadow: inset 0 -3px 0 #fff; }
+  .seqRow { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid #e6ecf0; font-size: 16px; }
+  .seqBadge { min-width: 74px; text-align: center; border-radius: 999px; padding: 5px 6px; font-weight: 700; background: #eef1f4; color: #52616e; white-space: nowrap; }
+  .seqBadge.soon { background: #fde8e8; color: #d93a2b; }
+  .seqBadge.arriving { background: #e60012; color: #fff; }
+  .seqBadge.off { background: #eef1f4; color: #8a97a3; font-weight: 400; font-size: 13px; }
+  .seqName { flex: 1; }
+  .seqRow.here .seqName { font-weight: 700; color: #1463c3; }
+  .plateTag { background: #0b7a5c; color: #fff; border-radius: 999px; padding: 3px 9px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .seqUpdated { background: #0b7a5c; color: #fff; text-align: right; padding: 6px 10px; font-size: 14px; border-radius: 0 0 10px 10px; }
   /* 站牌清單 */
   #list { padding: 12px; display: grid; gap: 10px; }
   body.panels-collapsed #list { display: none; }
@@ -405,28 +419,102 @@ function bindRouteRows(root) {
   });
 }
 
+// 路線站序畫面狀態：記住目前路線與方向，點方向分頁時重繪
+let seqState = null;
+
+// 站名小圖示：捷運站顯示捷運標記（YouBike 需站點座標資料，見改進清單）
+function stopIconsHtml(name) {
+  return name && name.includes("捷運") ? ' <span title="捷運站" style="color:#0b7a5c;font-weight:700">捷運</span>' : "";
+}
+
+// 分鐘徽章：進站中紅標、3 分鐘內粉紅、其餘灰色（參考使用者截圖）
+function seqBadgeHtml(eta) {
+  if (!eta || eta.StopStatus !== 0 || eta.EstimateTime == null) {
+    const e = etaText(eta);
+    return `<span class="seqBadge off">${e.text}</span>`;
+  }
+  if (eta.EstimateTime < 60) return `<span class="seqBadge arriving">進站中</span>`;
+  const mins = Math.floor(eta.EstimateTime / 60);
+  return `<span class="seqBadge${mins <= 3 ? " soon" : ""}">${mins} 分</span>`;
+}
+
+// 點路線：同時查站序與即時到站（含車牌 PlateNumb），畫出方向分頁站序
 async function showRouteStops(route, dir) {
   const box = document.getElementById("cardRoutes");
   box.innerHTML = `<div class="routeRow"><span>${route} 路站序查詢中…</span></div>`;
   try {
-    const res = await fetch(`${API_BASE}/api/route-stops?route=${encodeURIComponent(route)}`);
-    const data = await res.json();
+    const [stopsRes, etaRes] = await Promise.all([
+      fetch(`${API_BASE}/api/route-stops?route=${encodeURIComponent(route)}`),
+      fetch(`${API_BASE}/api/eta?route=${encodeURIComponent(route)}`),
+    ]);
+    const data = await stopsRes.json();
     if (data.error) throw new Error(data.error);
-    const groups = (data.stops || []).filter((g) => String(g.Direction) === String(dir));
-    const list = groups.length ? groups : data.stops || [];
-    const currentName = selectedIdx >= 0 && stops[selectedIdx] ? stops[selectedIdx].name : "";
-    box.innerHTML = list.map((g) => {
-      const dirText = g.Direction === 0 ? "去程" : g.Direction === 1 ? "返程" : "";
-      const rows = (g.Stops || []).map((st) => {
-        const name = st.StopName && st.StopName.Zh_tw;
-        const here = name === currentName;
-        return `<div class="routeRow" style="${here ? "font-weight:700;color:#d93a2b" : ""}"><span>${st.StopSequence}. ${name}${here ? "（你在這站）" : ""}</span></div>`;
-      }).join("");
-      return `<div class="meta" style="margin-top:8px">${route} 路 ${dirText}站序</div>${rows}`;
-    }).join("") || `<div class="routeRow"><span>查無站序資料</span></div>`;
+    const etaData = await etaRes.json().catch(() => ({}));
+    seqState = {
+      route,
+      groups: data.stops || [],
+      etas: etaData.etas || [],
+      dir: dir === "" || dir == null ? (data.stops && data.stops[0] ? data.stops[0].Direction : 0) : Number(dir),
+      updatedAt: etaData.updatedAt || data.updatedAt || new Date().toISOString(),
+    };
+    renderRouteStops();
   } catch (err) {
     box.innerHTML = `<div class="routeRow"><span>站序查詢失敗：${err.message}</span></div>`;
   }
+}
+
+// 繪製站序：上方往終點站方向分頁、左側分鐘徽章、車輛所在站標車牌、底部更新秒數
+function renderRouteStops() {
+  const box = document.getElementById("cardRoutes");
+  if (!seqState || !seqState.groups.length) {
+    box.innerHTML = `<div class="routeRow"><span>查無站序資料</span></div>`;
+    return;
+  }
+  const { route, groups, etas, dir, updatedAt } = seqState;
+  // 方向分頁文字：往該方向最後一站（終點站）
+  const tabs = groups.map((g) => {
+    const seq = g.Stops || [];
+    const terminal = seq.length ? seq[seq.length - 1].StopName.Zh_tw : "";
+    return `<button class="dirTab${g.Direction === dir ? " active" : ""}" data-seq-dir="${g.Direction}">往${terminal}</button>`;
+  }).join("");
+  const group = groups.find((g) => g.Direction === dir) || groups[0];
+  // 即時到站索引：StopUID -> 最快一筆
+  const etaByStop = new Map();
+  for (const e of etas) {
+    if (e.Direction !== group.Direction || !e.StopUID) continue;
+    const prev = etaByStop.get(e.StopUID);
+    const t = e.EstimateTime != null ? e.EstimateTime : Infinity;
+    const pt = prev && prev.EstimateTime != null ? prev.EstimateTime : Infinity;
+    if (!prev || t < pt) etaByStop.set(e.StopUID, e);
+  }
+  // 車牌位置：每台車標在它最快到達的那一站（EstimateTime 最小處），同截圖把車牌標在站旁
+  const plateAtStop = new Map(); // StopUID -> 車牌
+  const bestByPlate = new Map(); // 車牌 -> { stopUID, time }
+  for (const e of etas) {
+    if (e.Direction !== group.Direction || !e.PlateNumb || e.StopStatus !== 0 || e.EstimateTime == null) continue;
+    const prev = bestByPlate.get(e.PlateNumb);
+    if (!prev || e.EstimateTime < prev.time) bestByPlate.set(e.PlateNumb, { stopUID: e.StopUID, time: e.EstimateTime });
+  }
+  for (const [plate, best] of bestByPlate) {
+    if (best.time <= 180) plateAtStop.set(best.stopUID, plate); // 只標 3 分鐘內快到的車，避免整排車牌
+  }
+  const currentName = selectedIdx >= 0 && stops[selectedIdx] ? stops[selectedIdx].name : "";
+  const rows = (group.Stops || []).map((st) => {
+    const name = st.StopName && st.StopName.Zh_tw;
+    const here = name === currentName;
+    const plate = plateAtStop.get(st.StopUID);
+    return `<div class="seqRow${here ? " here" : ""}">${seqBadgeHtml(etaByStop.get(st.StopUID))}` +
+      `<span class="seqName">${name}${stopIconsHtml(name)}${here ? "（你在這站）" : ""}</span>` +
+      `${plate ? `<span class="plateTag">🚌 ${plate}</span>` : ""}</div>`;
+  }).join("");
+  const secsAgo = Math.max(0, Math.round((Date.now() - new Date(updatedAt).getTime()) / 1000));
+  box.innerHTML = `<div class="meta" style="margin-top:8px">${route} 路站序</div>` +
+    `<div class="dirTabs">${tabs}</div>${rows}` +
+    `<div class="seqUpdated">${secsAgo} 秒前更新</div>`;
+  // 方向分頁點擊：切換去程/返程重繪，不重新查資料
+  box.querySelectorAll(".dirTab").forEach((el) => {
+    el.addEventListener("click", () => { seqState.dir = Number(el.dataset.seqDir); renderRouteStops(); });
+  });
 }
 
 function selectStop(i, moveMap) {
